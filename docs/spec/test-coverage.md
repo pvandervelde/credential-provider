@@ -211,6 +211,199 @@ Maps behavioral assertions to test cases. Updated when new test suites are added
 | expires_at ≈ now + lease_duration (stub-killer for expiry math) | `dynamic_credentials_extractor::expires_at_is_approximately_now_plus_lease_duration` |
 | Empty username string is valid | `dynamic_credentials_extractor::empty_username_string_is_valid` |
 | Empty password string is valid | `dynamic_credentials_extractor::empty_password_string_is_valid` |
+| Extra fields in data are silently ignored | `dynamic_credentials_extractor::extra_fields_in_data_are_ignored` |
+| `dynamic_credentials()` constructor does not panic | `dynamic_credentials_extractor::dynamic_credentials_constructor_does_not_panic` |
+
+### Property / Parameterized Tests (Tier 3)
+
+| Scenario | Test name |
+|---|---|
+| All positive lease durations map to Some(expires_at) | `dynamic_credentials_extractor::multiple_positive_lease_durations_all_produce_some_expires_at` |
+| Zero and None leases both produce None expires_at | `dynamic_credentials_extractor::zero_and_none_lease_durations_both_produce_none_expires_at` |
+| Various (username, password) combos all extract correctly | `dynamic_credentials_extractor::various_username_password_combinations_are_all_extracted_correctly` |
+| No panic on any well-formed JSON shape | `dynamic_credentials_extractor::extract_does_not_panic_on_various_data_shapes` |
+
+### Security Invariant Tests (S-2: errors must not contain credential values)
+
+| Scenario | Test name |
+|---|---|
+| Type-mismatch on "username" — numeric sentinel absent from error message | `dynamic_credentials_extractor::username_type_mismatch_error_does_not_contain_field_value` |
+| Type-mismatch on "password" — numeric sentinel absent from error message | `dynamic_credentials_extractor::password_type_mismatch_error_does_not_contain_field_value` |
+| Missing "username" — other field value absent from error message | `dynamic_credentials_extractor::missing_field_error_does_not_contain_other_field_values` |
+
+### Mutation Kill Tests (lease_secs_from_raw)
+
+| Survivor killed | Test name |
+|---|---|
+| `> to <` in lease_secs_from_raw | `lease_secs_kill_tests::positive_lease_duration_returns_some` |
+| `> to ==` in lease_secs_from_raw (positive) | `lease_secs_kill_tests::positive_lease_duration_returns_some` |
+| `> to ==` in lease_secs_from_raw (zero) | `lease_secs_kill_tests::zero_lease_duration_returns_none` |
+| `> to <` in lease_secs_from_raw (negative) | `lease_secs_kill_tests::negative_lease_duration_returns_none` |
+
+### Mutation Kill Tests (map_vaultrs_error / tls_in_error_chain)
+
+| Survivor killed | Test name |
+|---|---|
+| `tls_in_error_chain → true` stub | `adversarial::connection_refused_unreachable_message_has_no_tls_prefix` |
+| `\|\|` to `&&` (first OR) in tls_in_error_chain | `adversarial::tls_keyword_alone_triggers_tls_prefixed_unreachable` |
+| `\|\|` to `&&` (second OR) in tls_in_error_chain | `adversarial::handshake_keyword_alone_triggers_tls_prefixed_unreachable` |
+| `\|\|` to `&&` (second OR) in tls_in_error_chain | `adversarial::certificate_keyword_alone_triggers_tls_prefixed_unreachable` |
+| `>= 500` to `< 500` in map_vaultrs_error | `adversarial::map_error_5xx_backend_message_uses_server_error_format` |
+
+### Gaps / Known Limitations
+
+- Security test S-2 invariants cover `DynamicCredentialsExtractor` only; KV v2 extractors have equivalent structural coverage but no explicit sentinel-value S-2 tests.
+- `dynamic_credentials()` constructor smoke test only verifies non-panic; no field-correctness assertion possible without `get()` (requires live Vault).
+
+---
+
+## VaultProvider — Task 5.0: KV v2 static secrets (UsernamePassword, HmacSecret, BearerToken)
+
+**Source:** `credential-provider/src/vault_tests.rs` — `mod kv2_extractors`
+**Criticality:** Domain business logic — mutation score target: 85%
+**Feature gate:** `vault`
+**Status:** GREEN — 152 passing, 0 failing, 3 ignored (integration); mutation score **100% (17/17 viable vault.rs mutants caught)**
+
+### Specification Tests (Tier 1 — A-VAULT-KV-1, A-VAULT-KV-3, E-VAULT-3, expires_at invariant)
+
+#### Kv2UsernamePasswordExtractor
+
+| Assertion | Test name |
+|---|---|
+| A-VAULT-KV-1: both fields present → Ok(UsernamePassword) | `kv2_extractors::up_happy_path_returns_ok_username_password` |
+| A-VAULT-KV-1: extracted username matches username_field value | `kv2_extractors::up_extracted_username_matches_username_field_value` |
+| A-VAULT-KV-1: extracted password matches password_field value | `kv2_extractors::up_extracted_password_matches_password_field_value` |
+| expires_at == None when lease is None | `kv2_extractors::up_expires_at_is_none_when_lease_is_none` |
+| expires_at == None even when lease_duration_secs is non-zero | `kv2_extractors::up_expires_at_is_none_even_when_lease_duration_is_nonzero` |
+| A-VAULT-KV-3 / E-VAULT-3: username field absent → Configuration | `kv2_extractors::up_missing_username_field_returns_configuration_error` |
+| A-VAULT-KV-3 / E-VAULT-3: password field absent → Configuration | `kv2_extractors::up_missing_password_field_returns_configuration_error` |
+| E-VAULT-3: error message contains "field not found" | `kv2_extractors::up_missing_username_error_message_contains_field_not_found` |
+| E-VAULT-3: error message names the missing username field | `kv2_extractors::up_missing_username_error_message_contains_the_field_name` |
+| E-VAULT-3: error message names the missing password field | `kv2_extractors::up_missing_password_error_message_contains_the_field_name` |
+
+#### Kv2HmacSecretExtractor
+
+| Assertion | Test name |
+|---|---|
+| A-VAULT-KV-1: field present → Ok(HmacSecret) | `kv2_extractors::hmac_happy_path_returns_ok_hmac_secret` |
+| A-VAULT-KV-1: key bytes equal UTF-8 bytes of field value | `kv2_extractors::hmac_key_bytes_equal_utf8_bytes_of_field_value` |
+| expires_at() always returns None | `kv2_extractors::hmac_expires_at_is_always_none` |
+| expires_at == None even when lease_duration_secs is non-zero | `kv2_extractors::hmac_expires_at_is_none_even_with_nonzero_lease_duration` |
+| A-VAULT-KV-3 / E-VAULT-3: field absent → Configuration | `kv2_extractors::hmac_missing_field_returns_configuration_error` |
+| E-VAULT-3: error message contains "field not found" | `kv2_extractors::hmac_missing_field_error_contains_field_not_found` |
+| E-VAULT-3: error message names the missing field | `kv2_extractors::hmac_missing_field_error_contains_the_field_name` |
+
+#### Kv2BearerTokenExtractor
+
+| Assertion | Test name |
+|---|---|
+| A-VAULT-KV-1: field present → Ok(BearerToken) | `kv2_extractors::bt_happy_path_returns_ok_bearer_token` |
+| A-VAULT-KV-1: extracted token matches field value | `kv2_extractors::bt_extracted_token_matches_field_value` |
+| expires_at == None when lease is None | `kv2_extractors::bt_expires_at_is_none_when_lease_is_none` |
+| expires_at == None even when lease_duration_secs is non-zero | `kv2_extractors::bt_expires_at_is_none_even_with_nonzero_lease_duration` |
+| A-VAULT-KV-3 / E-VAULT-3: field absent → Configuration | `kv2_extractors::bt_missing_field_returns_configuration_error` |
+| E-VAULT-3: error message contains "field not found" | `kv2_extractors::bt_missing_field_error_contains_field_not_found` |
+| E-VAULT-3: error message names the missing field | `kv2_extractors::bt_missing_field_error_contains_the_field_name` |
+
+### Adversarial / Boundary Tests (Tier 2)
+
+| Scenario | Test name |
+|---|---|
+| UP: username field as number → Configuration | `kv2_extractors::up_username_field_as_number_returns_configuration_error` |
+| UP: password field as number → Configuration | `kv2_extractors::up_password_field_as_number_returns_configuration_error` |
+| UP: both fields missing → Configuration | `kv2_extractors::up_both_fields_missing_returns_configuration_error` |
+| UP: empty username string accepted | `kv2_extractors::up_empty_username_string_is_accepted` |
+| UP: empty password string accepted | `kv2_extractors::up_empty_password_string_is_accepted` |
+| UP: custom field names used (not hardcoded) | `kv2_extractors::up_custom_field_names_are_not_hardcoded` |
+| UP: username_field reads username value, NOT password (stub-killer) | `kv2_extractors::up_username_field_reads_username_value_not_password_value` |
+| UP: password_field reads password value, NOT username (stub-killer) | `kv2_extractors::up_password_field_reads_password_value_not_username_value` |
+| UP: missing field is Configuration, never Backend (variant discrimination) | `kv2_extractors::up_missing_field_error_is_configuration_not_backend` |
+| HMAC: field as number → Configuration | `kv2_extractors::hmac_field_as_number_returns_configuration_error` |
+| HMAC: field as bool → Configuration | `kv2_extractors::hmac_field_as_bool_returns_configuration_error` |
+| HMAC: empty string → Ok with empty key bytes | `kv2_extractors::hmac_empty_string_field_returns_ok_with_empty_bytes` |
+| HMAC: custom field name used (not hardcoded) | `kv2_extractors::hmac_custom_field_name_is_used_not_hardcoded` |
+| HMAC: different values → different key bytes (stub-killer) | `kv2_extractors::hmac_different_field_values_produce_different_key_bytes` |
+| HMAC: missing field is Configuration, never Backend (variant discrimination) | `kv2_extractors::hmac_missing_field_error_is_configuration_not_backend` |
+| BT: field as number → Configuration | `kv2_extractors::bt_field_as_number_returns_configuration_error` |
+| BT: field as null → Configuration | `kv2_extractors::bt_field_as_null_returns_configuration_error` |
+| BT: empty string token accepted | `kv2_extractors::bt_empty_string_field_is_accepted` |
+| BT: custom field name used (not hardcoded) | `kv2_extractors::bt_custom_field_name_is_used_not_hardcoded` |
+| BT: different values → different tokens (stub-killer) | `kv2_extractors::bt_different_field_values_produce_different_tokens` |
+| BT: missing field is Configuration, never Backend (variant discrimination) | `kv2_extractors::bt_missing_field_error_is_configuration_not_backend` |
+
+### Property / Parameterized Tests (Tier 3)
+
+| Scenario | Test name |
+|---|---|
+| UP: any non-zero lease → expires_at == None | `kv2_extractors::up_any_nonzero_lease_duration_produces_none_expires_at` |
+| UP: various field-name/value combos all extract correctly | `kv2_extractors::up_various_field_name_value_combinations_extract_correctly` |
+| HMAC: any non-zero lease → expires_at == None | `kv2_extractors::hmac_any_nonzero_lease_duration_produces_none_expires_at` |
+| HMAC: various string values produce correct UTF-8 bytes | `kv2_extractors::hmac_various_string_values_produce_correct_utf8_bytes` |
+| BT: any non-zero lease → expires_at == None | `kv2_extractors::bt_any_nonzero_lease_duration_produces_none_expires_at` |
+
+### Constructor Smoke Tests
+
+| Scenario | Test name |
+|---|---|
+| `kv2_username_password()` does not panic | `kv2_extractors::constructor_kv2_username_password_does_not_panic` |
+| `kv2_secret()` does not panic | `kv2_extractors::constructor_kv2_secret_does_not_panic` |
+| `kv2_bearer_token()` does not panic | `kv2_extractors::constructor_kv2_bearer_token_does_not_panic` |
+| `get()` with Kv2 strategy dispatches to kv2::read() (integration, `#[ignore]`) | `kv2_extractors::get_with_kv2_strategy_dispatches_to_kv2_read_api` |
+
+### Stub-killing strategy
+
+- `up_username_field_reads_username_value_not_password_value` + `up_password_field_reads_password_value_not_username_value` — together kill a field-swap implementation that reads username from `password_field` and vice versa.
+- `up_various_field_name_value_combinations_extract_correctly` — kills any stub that hardcodes field names or credential values.
+- `hmac_key_bytes_equal_utf8_bytes_of_field_value` + `hmac_various_string_values_produce_correct_utf8_bytes` — kills a stub that returns hardcoded bytes or uses a non-UTF-8 encoding.
+- `up_missing_field_error_is_configuration_not_backend` / `hmac_missing_field_error_is_configuration_not_backend` / `bt_missing_field_error_is_configuration_not_backend` — kills any implementation that returns `Backend` (as in `DynamicCredentialsExtractor`) instead of `Configuration` for KV v2 missing-field errors.
+- `*_expires_at_is_none_even_when_lease_duration_is_nonzero` — kills a stub that accidentally applies a TTL to KV v2 credentials.
+
+### Gaps / Known Limitations
+
+- `get()` with `FetchStrategy::Kv2` dispatch is covered only by a constructor smoke test; the actual `vaultrs::kv2::read()` dispatch is `#[ignore]` pending a live Vault instance or HTTP mock.
+- S-2 sentinel-value tests are present for `DynamicCredentialsExtractor` only; not duplicated for KV v2 extractors (structural gap, low risk: KV v2 error paths share `extract_kv2_str_field` which is covered).
+- Byte-conversion mutations in `Kv2HmacSecretExtractor::extract()` (`value.as_bytes().to_vec()`) could not be directly targeted by cargo-mutants (whole-function replacement was unviable); the invariant is covered indirectly by `hmac_key_bytes_equal_utf8_bytes_of_field_value`.
+
+---
+
+## Audit Report: Task 5.0 — KV v2 static secrets (vault module)
+
+**Date:** 2026-06-01
+**Auditor:** QA Engineer (post-implementation audit)
+**Scope:** `credential-provider` package, `vault` feature — Task 5.0 commits
+
+### Tier 4 — Mutation Testing
+
+| Module | Viable Mutants | Caught | Missed | Score | Target | Status |
+|--------|---------------|--------|--------|-------|--------|--------|
+| `vault.rs` | 17 | 17 | 0 | **100%** | 85% | ✅ |
+| `env.rs` | 2 | 2 | 0 | 100% | — | ✅ |
+| `aws.rs` | 10 | 0 | 10 | 0% | — | ⚠️ pre-existing stubs |
+| `azure.rs` | 5 | 0 | 5 | 0% | — | ⚠️ pre-existing stubs |
+| **Package total** | **34** | **19** | **15** | **55.9%** | — | ⚠️ |
+
+**Notes on aws.rs / azure.rs survivors:** All 15 survivors are in `unimplemented!()` stub bodies (`AwsCredentialProvider::get`, `AzureCredentialProvider::get`, `AwsCredentials::is_valid`, `AwsCredentials::expires_at`, `AwsCredentials::inner`). These functions have `unimplemented!()` as their entire body — mutations replace those bodies with alternative return values that happen to compile. No unit tests call these functions (they would panic), so the mutants survive. These are **pre-existing, out-of-scope** for Task 5.0 and are tracked as known limitations.
+
+**Survivors found in vault.rs:** 0
+**New tests added:** 0 (no vault.rs survivors to kill)
+
+**Report:** `docs/spec/mutation-report-task5.0-vault.json`
+
+### Tier 5 — Fuzz Testing
+
+Not in scope for Task 5.0. KV v2 extractors parse structured JSON supplied by the `vaultrs` library (already deserialized) — no raw byte parser boundaries exist in the new code. The existing `fuzz_caching` target continues to cover the caching layer.
+
+### Tier 6 — Formal Verification
+
+Not in scope for Task 5.0. KV v2 extractors are domain logic (not safety-critical); Tier 6 is required only for safety-critical modules per the criticality tier table.
+
+### Blocking Issues
+
+None.
+
+### Verdict
+
+**CLEAR** — vault.rs mutation score 100% (17/17 viable mutants caught), well above the 85% target for domain business logic. All Task 5.0 specific mutations (FetchStrategy dispatch, `extract_kv2_str_field`, KV v2 extractors, `new_with_strategy`) were either caught or unviable (non-compilable). No new kill tests were needed.
 | Extra fields in data are ignored | `dynamic_credentials_extractor::extra_fields_in_data_are_ignored` |
 | dynamic_credentials() constructor does not panic | `dynamic_credentials_extractor::dynamic_credentials_constructor_does_not_panic` |
 

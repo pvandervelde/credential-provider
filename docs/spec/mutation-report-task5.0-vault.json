@@ -1,0 +1,1922 @@
+[
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl VaultExtractor for DynamicCredentialsExtractor>::extract",
+      "return_type": "-> Result<UsernamePassword, CredentialError>",
+      "span": {
+        "start": {
+          "line": 217,
+          "column": 5
+        },
+        "end": {
+          "line": 232,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 226,
+        "column": 37
+      },
+      "end": {
+        "line": 226,
+        "column": 38
+      }
+    },
+    "replacement": "-",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "VaultProvider<HmacSecret>::kv2_secret",
+      "return_type": "-> Self",
+      "span": {
+        "start": {
+          "line": 361,
+          "column": 5
+        },
+        "end": {
+          "line": 380,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 377,
+        "column": 9
+      },
+      "end": {
+        "line": 379,
+        "column": 11
+      }
+    },
+    "replacement": "Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvHmacSecretProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<HmacSecret, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 134,
+          "column": 5
+        },
+        "end": {
+          "line": 154,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 135,
+        "column": 9
+      },
+      "end": {
+        "line": 153,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::new()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for AwsCredentialProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<AwsCredentials, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 117,
+          "column": 5
+        },
+        "end": {
+          "line": 119,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 118,
+        "column": 9
+      },
+      "end": {
+        "line": 118,
+        "column": 91
+      }
+    },
+    "replacement": "BoxFuture::new()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "tls_in_error_chain",
+      "return_type": "-> bool",
+      "span": {
+        "start": {
+          "line": 500,
+          "column": 1
+        },
+        "end": {
+          "line": 516,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 503,
+        "column": 5
+      },
+      "end": {
+        "line": 515,
+        "column": 10
+      }
+    },
+    "replacement": "true",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl VaultExtractor for Kv2UsernamePasswordExtractor>::extract",
+      "return_type": "-> Result<UsernamePassword, CredentialError>",
+      "span": {
+        "start": {
+          "line": 252,
+          "column": 5
+        },
+        "end": {
+          "line": 264,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 257,
+        "column": 9
+      },
+      "end": {
+        "line": 263,
+        "column": 11
+      }
+    },
+    "replacement": "Ok(Default::default())",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for AwsCredentialProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<AwsCredentials, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 117,
+          "column": 5
+        },
+        "end": {
+          "line": 119,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 118,
+        "column": 9
+      },
+      "end": {
+        "line": 118,
+        "column": 91
+      }
+    },
+    "replacement": "BoxFuture::from(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "read_env_var",
+      "return_type": "-> Result<String, CredentialError>",
+      "span": {
+        "start": {
+          "line": 13,
+          "column": 1
+        },
+        "end": {
+          "line": 32,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 20,
+        "column": 5
+      },
+      "end": {
+        "line": 31,
+        "column": 6
+      }
+    },
+    "replacement": "Ok(\"xyzzy\".into())",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl VaultExtractor for DynamicCredentialsExtractor>::extract",
+      "return_type": "-> Result<UsernamePassword, CredentialError>",
+      "span": {
+        "start": {
+          "line": 217,
+          "column": 5
+        },
+        "end": {
+          "line": 232,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 225,
+        "column": 28
+      },
+      "end": {
+        "line": 225,
+        "column": 29
+      }
+    },
+    "replacement": "==",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "map_vaultrs_error",
+      "return_type": "-> CredentialError",
+      "span": {
+        "start": {
+          "line": 518,
+          "column": 1
+        },
+        "end": {
+          "line": 575,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 542,
+        "column": 20
+      },
+      "end": {
+        "line": 542,
+        "column": 22
+      }
+    },
+    "replacement": "<",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for VaultProvider<C>>::get",
+      "return_type": "-> BoxFuture<'_, Result<C, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 428,
+          "column": 5
+        },
+        "end": {
+          "line": 450,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 429,
+        "column": 9
+      },
+      "end": {
+        "line": 449,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::new()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "read_env_var",
+      "return_type": "-> Result<String, CredentialError>",
+      "span": {
+        "start": {
+          "line": 13,
+          "column": 1
+        },
+        "end": {
+          "line": 32,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 20,
+        "column": 5
+      },
+      "end": {
+        "line": 31,
+        "column": 6
+      }
+    },
+    "replacement": "Ok(String::new())",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl Credential for AwsCredentials>::expires_at",
+      "return_type": "-> Option<Instant>",
+      "span": {
+        "start": {
+          "line": 48,
+          "column": 5
+        },
+        "end": {
+          "line": 50,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 49,
+        "column": 9
+      },
+      "end": {
+        "line": 49,
+        "column": 24
+      }
+    },
+    "replacement": "Some(Default::default())",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "VaultProvider<C>::new_with_strategy",
+      "return_type": "-> Self",
+      "span": {
+        "start": {
+          "line": 187,
+          "column": 5
+        },
+        "end": {
+          "line": 205,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 198,
+        "column": 9
+      },
+      "end": {
+        "line": 204,
+        "column": 10
+      }
+    },
+    "replacement": "Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl VaultExtractor for DynamicCredentialsExtractor>::extract",
+      "return_type": "-> Result<UsernamePassword, CredentialError>",
+      "span": {
+        "start": {
+          "line": 217,
+          "column": 5
+        },
+        "end": {
+          "line": 232,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 226,
+        "column": 37
+      },
+      "end": {
+        "line": 226,
+        "column": 38
+      }
+    },
+    "replacement": "*",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "VaultProvider<UsernamePassword>::kv2_username_password",
+      "return_type": "-> Self",
+      "span": {
+        "start": {
+          "line": 330,
+          "column": 5
+        },
+        "end": {
+          "line": 357,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 348,
+        "column": 9
+      },
+      "end": {
+        "line": 356,
+        "column": 10
+      }
+    },
+    "replacement": "Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvHmacSecretProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<HmacSecret, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 134,
+          "column": 5
+        },
+        "end": {
+          "line": 154,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 135,
+        "column": 9
+      },
+      "end": {
+        "line": 153,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::from_iter([Ok(Default::default())])",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "lease_secs_from_raw",
+      "return_type": "-> Option<u64>",
+      "span": {
+        "start": {
+          "line": 457,
+          "column": 1
+        },
+        "end": {
+          "line": 468,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 463,
+        "column": 17
+      },
+      "end": {
+        "line": 463,
+        "column": 18
+      }
+    },
+    "replacement": "==",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl Credential for AwsCredentials>::is_valid",
+      "return_type": "-> bool",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 5
+        },
+        "end": {
+          "line": 46,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 44,
+        "column": 44
+      },
+      "end": {
+        "line": 44,
+        "column": 45
+      }
+    },
+    "replacement": "==",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "lease_secs_from_raw",
+      "return_type": "-> Option<u64>",
+      "span": {
+        "start": {
+          "line": 457,
+          "column": 1
+        },
+        "end": {
+          "line": 468,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 463,
+        "column": 5
+      },
+      "end": {
+        "line": 467,
+        "column": 6
+      }
+    },
+    "replacement": "Some(0)",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvUsernamePasswordProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<UsernamePassword, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 79,
+          "column": 5
+        },
+        "end": {
+          "line": 89,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 80,
+        "column": 9
+      },
+      "end": {
+        "line": 88,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::from_iter([Ok(Default::default())])",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/azure.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for AzureCredentialProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<BearerToken, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 82,
+          "column": 5
+        },
+        "end": {
+          "line": 84,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 83,
+        "column": 9
+      },
+      "end": {
+        "line": 83,
+        "column": 93
+      }
+    },
+    "replacement": "BoxFuture::new(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/azure.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for AzureCredentialProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<BearerToken, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 82,
+          "column": 5
+        },
+        "end": {
+          "line": 84,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 83,
+        "column": 9
+      },
+      "end": {
+        "line": 83,
+        "column": 93
+      }
+    },
+    "replacement": "BoxFuture::new()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "VaultProvider<TlsClientCertificate>::pki_certificate",
+      "return_type": "-> Self",
+      "span": {
+        "start": {
+          "line": 407,
+          "column": 5
+        },
+        "end": {
+          "line": 424,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 423,
+        "column": 9
+      },
+      "end": {
+        "line": 423,
+        "column": 98
+      }
+    },
+    "replacement": "Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "extract_kv2_str_field",
+      "return_type": "-> Result<&'a str, CredentialError>",
+      "span": {
+        "start": {
+          "line": 483,
+          "column": 1
+        },
+        "end": {
+          "line": 498,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 495,
+        "column": 5
+      },
+      "end": {
+        "line": 497,
+        "column": 92
+      }
+    },
+    "replacement": "Ok(\"xyzzy\")",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "VaultProvider<C>::with_extractor",
+      "return_type": "-> Self",
+      "span": {
+        "start": {
+          "line": 158,
+          "column": 5
+        },
+        "end": {
+          "line": 168,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 167,
+        "column": 9
+      },
+      "end": {
+        "line": 167,
+        "column": 84
+      }
+    },
+    "replacement": "Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "lease_secs_from_raw",
+      "return_type": "-> Option<u64>",
+      "span": {
+        "start": {
+          "line": 457,
+          "column": 1
+        },
+        "end": {
+          "line": 468,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 463,
+        "column": 17
+      },
+      "end": {
+        "line": 463,
+        "column": 18
+      }
+    },
+    "replacement": "<",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl Credential for AwsCredentials>::expires_at",
+      "return_type": "-> Option<Instant>",
+      "span": {
+        "start": {
+          "line": 48,
+          "column": 5
+        },
+        "end": {
+          "line": 50,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 49,
+        "column": 9
+      },
+      "end": {
+        "line": 49,
+        "column": 24
+      }
+    },
+    "replacement": "None",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvHmacSecretProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<HmacSecret, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 134,
+          "column": 5
+        },
+        "end": {
+          "line": 154,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 135,
+        "column": 9
+      },
+      "end": {
+        "line": 153,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::new(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for VaultProvider<C>>::get",
+      "return_type": "-> BoxFuture<'_, Result<C, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 428,
+          "column": 5
+        },
+        "end": {
+          "line": 450,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 429,
+        "column": 9
+      },
+      "end": {
+        "line": 449,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::new(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "VaultProvider<BearerToken>::kv2_bearer_token",
+      "return_type": "-> Self",
+      "span": {
+        "start": {
+          "line": 384,
+          "column": 5
+        },
+        "end": {
+          "line": 403,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 400,
+        "column": 9
+      },
+      "end": {
+        "line": 402,
+        "column": 11
+      }
+    },
+    "replacement": "Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "extract_kv2_str_field",
+      "return_type": "-> Result<&'a str, CredentialError>",
+      "span": {
+        "start": {
+          "line": 483,
+          "column": 1
+        },
+        "end": {
+          "line": 498,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 495,
+        "column": 5
+      },
+      "end": {
+        "line": 497,
+        "column": 92
+      }
+    },
+    "replacement": "Ok(\"\")",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl VaultExtractor for Kv2HmacSecretExtractor>::extract",
+      "return_type": "-> Result<HmacSecret, CredentialError>",
+      "span": {
+        "start": {
+          "line": 279,
+          "column": 5
+        },
+        "end": {
+          "line": 286,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 284,
+        "column": 9
+      },
+      "end": {
+        "line": 285,
+        "column": 71
+      }
+    },
+    "replacement": "Ok(Default::default())",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvBearerTokenProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<BearerToken, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 196,
+          "column": 5
+        },
+        "end": {
+          "line": 201,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 197,
+        "column": 9
+      },
+      "end": {
+        "line": 200,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::new(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for VaultProvider<C>>::get",
+      "return_type": "-> BoxFuture<'_, Result<C, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 428,
+          "column": 5
+        },
+        "end": {
+          "line": 450,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 429,
+        "column": 9
+      },
+      "end": {
+        "line": 449,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::from_iter([Ok(Default::default())])",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "extract_str_field",
+      "return_type": "-> Result<&'a str, CredentialError>",
+      "span": {
+        "start": {
+          "line": 470,
+          "column": 1
+        },
+        "end": {
+          "line": 481,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 478,
+        "column": 5
+      },
+      "end": {
+        "line": 480,
+        "column": 84
+      }
+    },
+    "replacement": "Ok(\"\")",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "lease_secs_from_raw",
+      "return_type": "-> Option<u64>",
+      "span": {
+        "start": {
+          "line": 457,
+          "column": 1
+        },
+        "end": {
+          "line": 468,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 463,
+        "column": 5
+      },
+      "end": {
+        "line": 467,
+        "column": 6
+      }
+    },
+    "replacement": "Some(1)",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvUsernamePasswordProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<UsernamePassword, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 79,
+          "column": 5
+        },
+        "end": {
+          "line": 89,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 80,
+        "column": 9
+      },
+      "end": {
+        "line": 88,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::from(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvBearerTokenProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<BearerToken, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 196,
+          "column": 5
+        },
+        "end": {
+          "line": 201,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 197,
+        "column": 9
+      },
+      "end": {
+        "line": 200,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::from_iter([Ok(Default::default())])",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "tls_in_error_chain",
+      "return_type": "-> bool",
+      "span": {
+        "start": {
+          "line": 500,
+          "column": 1
+        },
+        "end": {
+          "line": 516,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 510,
+        "column": 32
+      },
+      "end": {
+        "line": 510,
+        "column": 34
+      }
+    },
+    "replacement": "&&",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "map_vaultrs_error",
+      "return_type": "-> CredentialError",
+      "span": {
+        "start": {
+          "line": 518,
+          "column": 1
+        },
+        "end": {
+          "line": 575,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 531,
+        "column": 5
+      },
+      "end": {
+        "line": 574,
+        "column": 6
+      }
+    },
+    "replacement": "Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvBearerTokenProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<BearerToken, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 196,
+          "column": 5
+        },
+        "end": {
+          "line": 201,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 197,
+        "column": 9
+      },
+      "end": {
+        "line": 200,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::from(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvUsernamePasswordProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<UsernamePassword, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 79,
+          "column": 5
+        },
+        "end": {
+          "line": 89,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 80,
+        "column": 9
+      },
+      "end": {
+        "line": 88,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::new()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "tls_in_error_chain",
+      "return_type": "-> bool",
+      "span": {
+        "start": {
+          "line": 500,
+          "column": 1
+        },
+        "end": {
+          "line": 516,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 510,
+        "column": 61
+      },
+      "end": {
+        "line": 510,
+        "column": 63
+      }
+    },
+    "replacement": "&&",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "VaultProvider<UsernamePassword>::dynamic_credentials",
+      "return_type": "-> Self",
+      "span": {
+        "start": {
+          "line": 311,
+          "column": 5
+        },
+        "end": {
+          "line": 328,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 327,
+        "column": 9
+      },
+      "end": {
+        "line": 327,
+        "column": 79
+      }
+    },
+    "replacement": "Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "lease_secs_from_raw",
+      "return_type": "-> Option<u64>",
+      "span": {
+        "start": {
+          "line": 457,
+          "column": 1
+        },
+        "end": {
+          "line": 468,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 463,
+        "column": 5
+      },
+      "end": {
+        "line": 467,
+        "column": 6
+      }
+    },
+    "replacement": "None",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "VaultProvider<C>::with_kv2_extractor",
+      "return_type": "-> Self",
+      "span": {
+        "start": {
+          "line": 170,
+          "column": 5
+        },
+        "end": {
+          "line": 185,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 184,
+        "column": 9
+      },
+      "end": {
+        "line": 184,
+        "column": 84
+      }
+    },
+    "replacement": "Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/azure.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for AzureCredentialProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<BearerToken, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 82,
+          "column": 5
+        },
+        "end": {
+          "line": 84,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 83,
+        "column": 9
+      },
+      "end": {
+        "line": 83,
+        "column": 93
+      }
+    },
+    "replacement": "BoxFuture::from_iter([Ok(Default::default())])",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "AwsCredentials::inner",
+      "return_type": "-> &aws_credential_types::Credentials",
+      "span": {
+        "start": {
+          "line": 54,
+          "column": 5
+        },
+        "end": {
+          "line": 57,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 56,
+        "column": 9
+      },
+      "end": {
+        "line": 56,
+        "column": 20
+      }
+    },
+    "replacement": "&Default::default()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/azure.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for AzureCredentialProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<BearerToken, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 82,
+          "column": 5
+        },
+        "end": {
+          "line": 84,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 83,
+        "column": 9
+      },
+      "end": {
+        "line": 83,
+        "column": 93
+      }
+    },
+    "replacement": "BoxFuture::from(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl VaultExtractor for DynamicCredentialsExtractor>::extract",
+      "return_type": "-> Result<UsernamePassword, CredentialError>",
+      "span": {
+        "start": {
+          "line": 217,
+          "column": 5
+        },
+        "end": {
+          "line": 232,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 222,
+        "column": 9
+      },
+      "end": {
+        "line": 231,
+        "column": 11
+      }
+    },
+    "replacement": "Ok(Default::default())",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvBearerTokenProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<BearerToken, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 196,
+          "column": 5
+        },
+        "end": {
+          "line": 201,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 197,
+        "column": 9
+      },
+      "end": {
+        "line": 200,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::new()",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for VaultProvider<C>>::get",
+      "return_type": "-> BoxFuture<'_, Result<C, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 428,
+          "column": 5
+        },
+        "end": {
+          "line": 450,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 429,
+        "column": 9
+      },
+      "end": {
+        "line": 449,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::from(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl Credential for AwsCredentials>::is_valid",
+      "return_type": "-> bool",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 5
+        },
+        "end": {
+          "line": 46,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 42,
+        "column": 9
+      },
+      "end": {
+        "line": 45,
+        "column": 10
+      }
+    },
+    "replacement": "true",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl Credential for AwsCredentials>::is_valid",
+      "return_type": "-> bool",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 5
+        },
+        "end": {
+          "line": 46,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 42,
+        "column": 9
+      },
+      "end": {
+        "line": 45,
+        "column": 10
+      }
+    },
+    "replacement": "false",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "extract_str_field",
+      "return_type": "-> Result<&'a str, CredentialError>",
+      "span": {
+        "start": {
+          "line": 470,
+          "column": 1
+        },
+        "end": {
+          "line": 481,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 478,
+        "column": 5
+      },
+      "end": {
+        "line": 480,
+        "column": 84
+      }
+    },
+    "replacement": "Ok(\"xyzzy\")",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl Credential for AwsCredentials>::is_valid",
+      "return_type": "-> bool",
+      "span": {
+        "start": {
+          "line": 41,
+          "column": 5
+        },
+        "end": {
+          "line": 46,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 44,
+        "column": 44
+      },
+      "end": {
+        "line": 44,
+        "column": 45
+      }
+    },
+    "replacement": ">",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl VaultExtractor for DynamicCredentialsExtractor>::extract",
+      "return_type": "-> Result<UsernamePassword, CredentialError>",
+      "span": {
+        "start": {
+          "line": 217,
+          "column": 5
+        },
+        "end": {
+          "line": 232,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 225,
+        "column": 28
+      },
+      "end": {
+        "line": 225,
+        "column": 29
+      }
+    },
+    "replacement": "<",
+    "genre": "BinaryOperator"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvUsernamePasswordProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<UsernamePassword, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 79,
+          "column": 5
+        },
+        "end": {
+          "line": 89,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 80,
+        "column": 9
+      },
+      "end": {
+        "line": 88,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::new(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "tls_in_error_chain",
+      "return_type": "-> bool",
+      "span": {
+        "start": {
+          "line": 500,
+          "column": 1
+        },
+        "end": {
+          "line": 516,
+          "column": 2
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 503,
+        "column": 5
+      },
+      "end": {
+        "line": 515,
+        "column": 10
+      }
+    },
+    "replacement": "false",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for AwsCredentialProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<AwsCredentials, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 117,
+          "column": 5
+        },
+        "end": {
+          "line": 119,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 118,
+        "column": 9
+      },
+      "end": {
+        "line": 118,
+        "column": 91
+      }
+    },
+    "replacement": "BoxFuture::new(Ok(Default::default()))",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/aws.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for AwsCredentialProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<AwsCredentials, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 117,
+          "column": 5
+        },
+        "end": {
+          "line": 119,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 118,
+        "column": 9
+      },
+      "end": {
+        "line": 118,
+        "column": 91
+      }
+    },
+    "replacement": "BoxFuture::from_iter([Ok(Default::default())])",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/vault.rs",
+    "function": {
+      "function_name": "<impl VaultExtractor for Kv2BearerTokenExtractor>::extract",
+      "return_type": "-> Result<BearerToken, CredentialError>",
+      "span": {
+        "start": {
+          "line": 300,
+          "column": 5
+        },
+        "end": {
+          "line": 307,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 305,
+        "column": 9
+      },
+      "end": {
+        "line": 306,
+        "column": 73
+      }
+    },
+    "replacement": "Ok(Default::default())",
+    "genre": "FnValue"
+  },
+  {
+    "package": "credential-provider",
+    "file": "credential-provider/src/env.rs",
+    "function": {
+      "function_name": "<impl CredentialProvider for EnvHmacSecretProvider>::get",
+      "return_type": "-> BoxFuture<'_, Result<HmacSecret, CredentialError>>",
+      "span": {
+        "start": {
+          "line": 134,
+          "column": 5
+        },
+        "end": {
+          "line": 154,
+          "column": 6
+        }
+      }
+    },
+    "span": {
+      "start": {
+        "line": 135,
+        "column": 9
+      },
+      "end": {
+        "line": 153,
+        "column": 11
+      }
+    },
+    "replacement": "BoxFuture::from(Ok(Default::default()))",
+    "genre": "FnValue"
+  }
+]
