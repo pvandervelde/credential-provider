@@ -164,12 +164,43 @@ impl<C: Credential> VaultProvider<C> {
         path: impl Into<String>,
         extractor: impl VaultExtractor<C> + 'static,
     ) -> Self {
+        Self::new_with_strategy(client, mount, path, extractor, FetchStrategy::Raw)
+    }
+
+    /// Creates a `VaultProvider` backed by the KV v2 secrets engine.
+    ///
+    /// Private counterpart to [`with_extractor`]: sets `fetch_strategy = FetchStrategy::Kv2`
+    /// so that `get()` dispatches to `vaultrs::kv2::read()` instead of `kv1::get_raw()`.
+    ///
+    /// Used by the `kv2_*` convenience constructors.
+    ///
+    /// [`with_extractor`]: VaultProvider::with_extractor
+    fn with_kv2_extractor(
+        client: Arc<VaultClient>,
+        mount: impl Into<String>,
+        path: impl Into<String>,
+        extractor: impl VaultExtractor<C> + 'static,
+    ) -> Self {
+        Self::new_with_strategy(client, mount, path, extractor, FetchStrategy::Kv2)
+    }
+
+    /// Core constructor: assembles all fields from their individual components.
+    ///
+    /// All public constructors delegate here so the struct initialisation logic
+    /// lives in exactly one place.
+    fn new_with_strategy(
+        client: Arc<VaultClient>,
+        mount: impl Into<String>,
+        path: impl Into<String>,
+        extractor: impl VaultExtractor<C> + 'static,
+        fetch_strategy: FetchStrategy,
+    ) -> Self {
         Self {
             client,
             mount: mount.into(),
             path: path.into(),
             extractor: Arc::new(extractor),
-            fetch_strategy: FetchStrategy::Raw,
+            fetch_strategy,
         }
     }
 }
@@ -202,16 +233,7 @@ impl VaultExtractor<UsernamePassword> for DynamicCredentialsExtractor {
 }
 
 // ---------------------------------------------------------------------------
-// KV v2 extractor stubs
-//
-// Struct definitions and trait impl scaffolding for the three KV v2 extractors.
-// The extract() bodies contain unimplemented!() — the Coder for Task 5.0 will
-// replace them with real logic. These stubs exist so that the test suite added
-// in this commit compiles and fails at runtime (rather than failing to build).
-//
-// Behavioural contract (from docs/spec/assertions.md A-VAULT-KV-3 and E-VAULT-3):
-//   - Missing or non-string field → CredentialError::Configuration("field not found: {field}")
-//   - expires_at on the returned credential is always None (KV v2 static secrets)
+// KV v2 extractors
 // ---------------------------------------------------------------------------
 
 /// Extracts a `UsernamePassword` from a KV v2 secret using user-configured field names.
@@ -323,17 +345,15 @@ impl VaultProvider<UsernamePassword> {
         username_field: impl Into<String>,
         password_field: impl Into<String>,
     ) -> Self {
-        let extractor = Kv2UsernamePasswordExtractor {
-            username_field: username_field.into(),
-            password_field: password_field.into(),
-        };
-        Self {
+        Self::with_kv2_extractor(
             client,
-            mount: mount.into(),
-            path: key_path.into(),
-            extractor: Arc::new(extractor),
-            fetch_strategy: FetchStrategy::Kv2,
-        }
+            mount,
+            key_path,
+            Kv2UsernamePasswordExtractor {
+                username_field: username_field.into(),
+                password_field: password_field.into(),
+            },
+        )
     }
 }
 
@@ -354,16 +374,9 @@ impl VaultProvider<HmacSecret> {
         key_path: impl Into<String>,
         field: impl Into<String>,
     ) -> Self {
-        let extractor = Kv2HmacSecretExtractor {
+        Self::with_kv2_extractor(client, mount, key_path, Kv2HmacSecretExtractor {
             field: field.into(),
-        };
-        Self {
-            client,
-            mount: mount.into(),
-            path: key_path.into(),
-            extractor: Arc::new(extractor),
-            fetch_strategy: FetchStrategy::Kv2,
-        }
+        })
     }
 }
 
@@ -384,16 +397,9 @@ impl VaultProvider<BearerToken> {
         key_path: impl Into<String>,
         field: impl Into<String>,
     ) -> Self {
-        let extractor = Kv2BearerTokenExtractor {
+        Self::with_kv2_extractor(client, mount, key_path, Kv2BearerTokenExtractor {
             field: field.into(),
-        };
-        Self {
-            client,
-            mount: mount.into(),
-            path: key_path.into(),
-            extractor: Arc::new(extractor),
-            fetch_strategy: FetchStrategy::Kv2,
-        }
+        })
     }
 }
 
