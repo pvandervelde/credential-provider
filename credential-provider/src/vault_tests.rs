@@ -1327,3 +1327,839 @@ mod dynamic_credentials_extractor {
         }
     }
 }
+
+// -------------------------------------------------------------------------
+// KV v2 extractor tests
+//
+// Covers three KV v2 extractor types:
+//   - Kv2UsernamePasswordExtractor { username_field, password_field }
+//   - Kv2HmacSecretExtractor { field }
+//   - Kv2BearerTokenExtractor { field }
+//
+// Assertions and spec references:
+//   A-VAULT-KV-1: valid path + present field → Ok(credential)
+//   A-VAULT-KV-3: field absent or wrong type → CredentialError::Configuration
+//   E-VAULT-3: "field not found: {field}" in the Configuration message
+//   E-VAULT-2 (analogy): empty-string field values are accepted by the provider
+//   expires_at == None invariant: KV v2 extractors ALWAYS produce expires_at == None
+//     regardless of lease_duration_secs (confirmed gap resolution overriding task 5.7-5.9)
+//
+// Test tiers:
+//   Tier 1 — Specification: one test per assertion
+//   Tier 2 — Adversarial: type mismatches, field-swap stub-killers, boundary values,
+//             Configuration-not-Backend variant discrimination
+//   Tier 3 — Property: parameterized invariants across lease durations and field values
+//
+// Constructor smoke tests call the VaultProvider::kv2_*() constructors and verify
+// they do not panic. Currently they fail with unimplemented!() — these tests will
+// pass once the Coder implements the constructor bodies.
+//
+// get() dispatch test is #[ignore] — requires a running Vault with KV v2.
+// -------------------------------------------------------------------------
+
+mod kv2_extractors {
+    use super::super::{
+        Kv2BearerTokenExtractor, Kv2HmacSecretExtractor, Kv2UsernamePasswordExtractor,
+        VaultProvider,
+    };
+    use super::*;
+    use crate::ExposeSecret;
+    use crate::{BearerToken, HmacSecret};
+    use credential_provider_core::Credential;
+
+    // -----------------------------------------------------------------------
+    // Shared helpers
+    // -----------------------------------------------------------------------
+
+    fn up_extractor(username_field: &str, password_field: &str) -> Kv2UsernamePasswordExtractor {
+        Kv2UsernamePasswordExtractor {
+            username_field: username_field.to_string(),
+            password_field: password_field.to_string(),
+        }
+    }
+
+    fn hmac_extractor(field: &str) -> Kv2HmacSecretExtractor {
+        Kv2HmacSecretExtractor {
+            field: field.to_string(),
+        }
+    }
+
+    fn bt_extractor(field: &str) -> Kv2BearerTokenExtractor {
+        Kv2BearerTokenExtractor {
+            field: field.to_string(),
+        }
+    }
+
+    fn make_vault_client() -> std::sync::Arc<vaultrs::client::VaultClient> {
+        use vaultrs::client::{VaultClient, VaultClientSettingsBuilder};
+        std::sync::Arc::new(
+            VaultClient::new(
+                VaultClientSettingsBuilder::default()
+                    .address("http://127.0.0.1:8200")
+                    .token("test-token")
+                    .build()
+                    .expect("VaultClientSettings must build for test address"),
+            )
+            .expect("VaultClient::new must succeed for HTTP address"),
+        )
+    }
+
+    // =======================================================================
+    // Kv2UsernamePasswordExtractor
+    // =======================================================================
+
+    // -----------------------------------------------------------------------
+    // Tier 1: Specification (A-VAULT-KV-1, A-VAULT-KV-3, E-VAULT-3, expires_at)
+    // -----------------------------------------------------------------------
+
+    // A-VAULT-KV-1: both configured fields present → Ok(UsernamePassword)
+    #[test]
+    fn up_happy_path_returns_ok_username_password() {
+        let data = serde_json::json!({"user": "alice", "pass": "s3cr3t"});
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Valid data with both fields present must return Ok; got {result:?}"
+        );
+    }
+
+    // A-VAULT-KV-1: extracted username must match the value at username_field
+    #[test]
+    fn up_extracted_username_matches_username_field_value() {
+        let data = serde_json::json!({"user": "alice", "pass": "s3cr3t"});
+        let result = up_extractor("user", "pass").extract(&data, None).unwrap();
+        assert_eq!(
+            result.username, "alice",
+            "Extracted username must equal data[username_field]"
+        );
+    }
+
+    // A-VAULT-KV-1: extracted password must match the value at password_field
+    #[test]
+    fn up_extracted_password_matches_password_field_value() {
+        let data = serde_json::json!({"user": "alice", "pass": "s3cr3t"});
+        let result = up_extractor("user", "pass").extract(&data, None).unwrap();
+        assert_eq!(
+            result.password.expose_secret().as_str(),
+            "s3cr3t",
+            "Extracted password must equal data[password_field]"
+        );
+    }
+
+    // expires_at invariant: lease_duration_secs = None → expires_at == None
+    #[test]
+    fn up_expires_at_is_none_when_lease_is_none() {
+        let data = serde_json::json!({"user": "alice", "pass": "s3cr3t"});
+        let result = up_extractor("user", "pass").extract(&data, None).unwrap();
+        assert!(
+            result.expires_at.is_none(),
+            "KV v2 UsernamePassword must have expires_at == None when lease is None"
+        );
+    }
+
+    // expires_at invariant (critical): even a non-zero lease must NOT set expires_at
+    // KV v2 static secrets never carry a TTL-derived expiry.
+    #[test]
+    fn up_expires_at_is_none_even_when_lease_duration_is_nonzero() {
+        let data = serde_json::json!({"user": "alice", "pass": "s3cr3t"});
+        let result = up_extractor("user", "pass")
+            .extract(&data, Some(3600))
+            .unwrap();
+        assert!(
+            result.expires_at.is_none(),
+            "KV v2 UsernamePassword must have expires_at == None regardless of lease_duration_secs; \
+             a non-zero lease must not be used to set an expiry"
+        );
+    }
+
+    // A-VAULT-KV-3 / E-VAULT-3: username field missing → CredentialError::Configuration
+    #[test]
+    fn up_missing_username_field_returns_configuration_error() {
+        let data = serde_json::json!({"pass": "s3cr3t"}); // "user" field absent
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Missing username field must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // A-VAULT-KV-3 / E-VAULT-3: password field missing → CredentialError::Configuration
+    #[test]
+    fn up_missing_password_field_returns_configuration_error() {
+        let data = serde_json::json!({"user": "alice"}); // "pass" field absent
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Missing password field must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // E-VAULT-3: missing-field error message must contain "field not found"
+    #[test]
+    fn up_missing_username_error_message_contains_field_not_found() {
+        let data = serde_json::json!({"pass": "s3cr3t"});
+        match up_extractor("user", "pass").extract(&data, None) {
+            Err(CredentialError::Configuration(msg)) => {
+                assert!(
+                    msg.contains("field not found"),
+                    "Missing-field Configuration message must contain 'field not found'; got: {msg}"
+                );
+            }
+            other => panic!("Expected Err(Configuration), got {other:?}"),
+        }
+    }
+
+    // E-VAULT-3: missing-field error message must name the missing field (username_field)
+    #[test]
+    fn up_missing_username_error_message_contains_the_field_name() {
+        let data = serde_json::json!({"pass": "s3cr3t"});
+        match up_extractor("user", "pass").extract(&data, None) {
+            Err(CredentialError::Configuration(msg)) => {
+                assert!(
+                    msg.contains("user"),
+                    "Missing-username error must contain the field name 'user'; got: {msg}"
+                );
+            }
+            other => panic!("Expected Err(Configuration), got {other:?}"),
+        }
+    }
+
+    // E-VAULT-3: missing-password error message must name the missing field (password_field)
+    #[test]
+    fn up_missing_password_error_message_contains_the_field_name() {
+        let data = serde_json::json!({"user": "alice"});
+        match up_extractor("user", "pass").extract(&data, None) {
+            Err(CredentialError::Configuration(msg)) => {
+                assert!(
+                    msg.contains("pass"),
+                    "Missing-password error must contain the field name 'pass'; got: {msg}"
+                );
+            }
+            other => panic!("Expected Err(Configuration), got {other:?}"),
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Tier 2: Adversarial / boundary
+    // -----------------------------------------------------------------------
+
+    // Type mismatch on username field (number) → Configuration error, not Backend
+    #[test]
+    fn up_username_field_as_number_returns_configuration_error() {
+        let data = serde_json::json!({"user": 42, "pass": "s3cr3t"});
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Non-string username field (number) must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // Type mismatch on password field (number) → Configuration error
+    #[test]
+    fn up_password_field_as_number_returns_configuration_error() {
+        let data = serde_json::json!({"user": "alice", "pass": 99});
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Non-string password field (number) must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // Both fields missing → Configuration error (username field checked first)
+    #[test]
+    fn up_both_fields_missing_returns_configuration_error() {
+        let data = serde_json::json!({});
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Both fields missing must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // E-VAULT-2 analogy: empty-string username is accepted — provider does not validate values
+    #[test]
+    fn up_empty_username_string_is_accepted() {
+        let data = serde_json::json!({"user": "", "pass": "s3cr3t"});
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Empty username string must be accepted (provider must not validate values); got {result:?}"
+        );
+    }
+
+    // E-VAULT-2 analogy: empty-string password is accepted
+    #[test]
+    fn up_empty_password_string_is_accepted() {
+        let data = serde_json::json!({"user": "alice", "pass": ""});
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Empty password string must be accepted (provider must not validate values); got {result:?}"
+        );
+    }
+
+    // Custom field names are respected — the extractor must not hardcode "username"/"password"
+    #[test]
+    fn up_custom_field_names_are_not_hardcoded() {
+        // An extractor that hardcodes "username" would return Err when configured with "user".
+        let data = serde_json::json!({"user": "alice", "pass": "s3cr3t"});
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Extractor must use configured field names ('user', 'pass'), not hardcoded \
+             'username'/'password'; got {result:?}"
+        );
+    }
+
+    // Stub-killer: username_field reads the username, NOT the password
+    // An implementation that swaps fields would put "hunter2" in username and "alice" in password.
+    #[test]
+    fn up_username_field_reads_username_value_not_password_value() {
+        let data = serde_json::json!({"user_f": "alice", "pass_f": "hunter2"});
+        let result = up_extractor("user_f", "pass_f")
+            .extract(&data, None)
+            .unwrap();
+        assert_eq!(
+            result.username, "alice",
+            "username_field must read 'alice' (not 'hunter2'); got: '{}'",
+            result.username
+        );
+        assert_ne!(
+            result.username, "hunter2",
+            "username_field must NOT read the password value 'hunter2'"
+        );
+    }
+
+    // Stub-killer (pair): password_field reads the password, NOT the username
+    #[test]
+    fn up_password_field_reads_password_value_not_username_value() {
+        let data = serde_json::json!({"user_f": "alice", "pass_f": "hunter2"});
+        let result = up_extractor("user_f", "pass_f")
+            .extract(&data, None)
+            .unwrap();
+        assert_eq!(
+            result.password.expose_secret().as_str(),
+            "hunter2",
+            "password_field must read 'hunter2' (not 'alice')"
+        );
+        assert_ne!(
+            result.password.expose_secret().as_str(),
+            "alice",
+            "password_field must NOT read the username value 'alice'"
+        );
+    }
+
+    // Variant discrimination: missing field must be Configuration, NEVER Backend
+    #[test]
+    fn up_missing_field_error_is_configuration_not_backend() {
+        let data = serde_json::json!({"pass": "s3cr3t"}); // username field missing
+        let result = up_extractor("user", "pass").extract(&data, None);
+        assert!(
+            !matches!(result, Err(CredentialError::Backend(_))),
+            "KV v2 missing-field must return Configuration, never Backend; got {result:?}"
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // Tier 3: Property / parameterized
+    // -----------------------------------------------------------------------
+
+    // Any non-zero lease_duration_secs must still produce expires_at == None
+    #[test]
+    fn up_any_nonzero_lease_duration_produces_none_expires_at() {
+        let data = serde_json::json!({"user": "alice", "pass": "s3cr3t"});
+        for &lease in &[1u64, 30, 300, 3600, 86400, 604800] {
+            let result = up_extractor("user", "pass")
+                .extract(&data, Some(lease))
+                .expect("Valid data must return Ok for any lease duration");
+            assert!(
+                result.expires_at.is_none(),
+                "KV v2 UsernamePassword must have expires_at == None for lease={lease}"
+            );
+        }
+    }
+
+    // Various (username_field, password_field, username_value, password_value) combos
+    // must all extract correctly — kills hardcoded-field-name and hardcoded-value stubs.
+    #[test]
+    fn up_various_field_name_value_combinations_extract_correctly() {
+        let cases = [
+            ("username", "password", "alice", "s3cr3t"),
+            ("user", "pass", "bob", "hunter2"),
+            ("login", "secret", "carol", "P@ss!"),
+            ("email", "api_key", "dave@example.com", "key-abc-123"),
+        ];
+        for (uf, pf, uv, pv) in &cases {
+            let data = serde_json::json!({(*uf): (*uv), (*pf): (*pv)});
+            let cred = up_extractor(uf, pf).extract(&data, None).unwrap_or_else(|e| {
+                panic!("extract must succeed for username_field={uf:?}, password_field={pf:?}: {e:?}")
+            });
+            assert_eq!(&cred.username, uv, "Username mismatch for field={uf:?}");
+            assert_eq!(
+                cred.password.expose_secret().as_str(),
+                *pv,
+                "Password mismatch for field={pf:?}"
+            );
+        }
+    }
+
+    // =======================================================================
+    // Kv2HmacSecretExtractor
+    // =======================================================================
+
+    // -----------------------------------------------------------------------
+    // Tier 1: Specification (A-VAULT-KV-1, A-VAULT-KV-3, E-VAULT-3, expires_at)
+    // -----------------------------------------------------------------------
+
+    // A-VAULT-KV-1: configured field present → Ok(HmacSecret)
+    #[test]
+    fn hmac_happy_path_returns_ok_hmac_secret() {
+        let data = serde_json::json!({"key": "mysecret"});
+        let result = hmac_extractor("key").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Valid data with field present must return Ok(HmacSecret); got {result:?}"
+        );
+    }
+
+    // A-VAULT-KV-1: HmacSecret.key bytes must equal the UTF-8 bytes of the field value
+    #[test]
+    fn hmac_key_bytes_equal_utf8_bytes_of_field_value() {
+        let value = "mysecret";
+        let data = serde_json::json!({"key": value});
+        let result = hmac_extractor("key").extract(&data, None).unwrap();
+        assert_eq!(
+            result.key.expose_secret(),
+            value.as_bytes(),
+            "HmacSecret key bytes must exactly equal the UTF-8 bytes of the field value"
+        );
+    }
+
+    // expires_at invariant: HmacSecret always returns None from expires_at() by design
+    #[test]
+    fn hmac_expires_at_is_always_none() {
+        let data = serde_json::json!({"key": "mysecret"});
+        let result = hmac_extractor("key").extract(&data, None).unwrap();
+        assert!(
+            result.expires_at().is_none(),
+            "HmacSecret.expires_at() must always return None"
+        );
+    }
+
+    // expires_at invariant (critical): even a non-zero lease must NOT set expires_at
+    #[test]
+    fn hmac_expires_at_is_none_even_with_nonzero_lease_duration() {
+        let data = serde_json::json!({"key": "mysecret"});
+        let result = hmac_extractor("key").extract(&data, Some(3600)).unwrap();
+        assert!(
+            result.expires_at().is_none(),
+            "KV v2 HmacSecret must have expires_at == None regardless of lease_duration_secs"
+        );
+    }
+
+    // A-VAULT-KV-3 / E-VAULT-3: field missing → CredentialError::Configuration
+    #[test]
+    fn hmac_missing_field_returns_configuration_error() {
+        let data = serde_json::json!({"other_key": "value"}); // "key" field absent
+        let result = hmac_extractor("key").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Missing HMAC field must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // E-VAULT-3: error message must contain "field not found"
+    #[test]
+    fn hmac_missing_field_error_contains_field_not_found() {
+        let data = serde_json::json!({"other": "value"});
+        match hmac_extractor("key").extract(&data, None) {
+            Err(CredentialError::Configuration(msg)) => {
+                assert!(
+                    msg.contains("field not found"),
+                    "Missing HMAC field error must contain 'field not found'; got: {msg}"
+                );
+            }
+            other => panic!("Expected Err(Configuration), got {other:?}"),
+        }
+    }
+
+    // E-VAULT-3: error message must contain the configured field name
+    #[test]
+    fn hmac_missing_field_error_contains_the_field_name() {
+        let data = serde_json::json!({"other": "value"});
+        match hmac_extractor("key").extract(&data, None) {
+            Err(CredentialError::Configuration(msg)) => {
+                assert!(
+                    msg.contains("key"),
+                    "Missing HMAC field error must name the missing field 'key'; got: {msg}"
+                );
+            }
+            other => panic!("Expected Err(Configuration), got {other:?}"),
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Tier 2: Adversarial / boundary
+    // -----------------------------------------------------------------------
+
+    // Type mismatch: field is a number → Configuration error
+    #[test]
+    fn hmac_field_as_number_returns_configuration_error() {
+        let data = serde_json::json!({"key": 42});
+        let result = hmac_extractor("key").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Non-string HMAC field (number) must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // Type mismatch: field is a bool → Configuration error
+    #[test]
+    fn hmac_field_as_bool_returns_configuration_error() {
+        let data = serde_json::json!({"key": true});
+        let result = hmac_extractor("key").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Non-string HMAC field (bool) must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // E-VAULT-2 analogy: empty-string field → Ok(HmacSecret) with empty key bytes
+    // Provider does not validate whether the key is non-empty.
+    #[test]
+    fn hmac_empty_string_field_returns_ok_with_empty_bytes() {
+        let data = serde_json::json!({"key": ""});
+        let result = hmac_extractor("key").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Empty string HMAC field must return Ok (provider must not validate); got {result:?}"
+        );
+        assert!(
+            result.unwrap().key.expose_secret().is_empty(),
+            "Empty-string field must produce empty key bytes"
+        );
+    }
+
+    // Custom field name is used — extractor must not hardcode "value", "secret", etc.
+    #[test]
+    fn hmac_custom_field_name_is_used_not_hardcoded() {
+        // An extractor hardcoding "value" would fail to find "webhook_secret".
+        let data = serde_json::json!({"webhook_secret": "abc123"});
+        let result = hmac_extractor("webhook_secret").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Extractor must use configured field name 'webhook_secret'; got {result:?}"
+        );
+    }
+
+    // Stub-killer: different field values → different key bytes
+    #[test]
+    fn hmac_different_field_values_produce_different_key_bytes() {
+        let data_a = serde_json::json!({"key": "secret-alpha"});
+        let data_b = serde_json::json!({"key": "secret-beta"});
+        let key_a = hmac_extractor("key").extract(&data_a, None).unwrap();
+        let key_b = hmac_extractor("key").extract(&data_b, None).unwrap();
+        assert_ne!(
+            key_a.key.expose_secret(),
+            key_b.key.expose_secret(),
+            "Different field values must produce different HmacSecret key bytes"
+        );
+    }
+
+    // Variant discrimination: missing field must be Configuration, NEVER Backend
+    #[test]
+    fn hmac_missing_field_error_is_configuration_not_backend() {
+        let data = serde_json::json!({"other": "value"});
+        let result = hmac_extractor("key").extract(&data, None);
+        assert!(
+            !matches!(result, Err(CredentialError::Backend(_))),
+            "KV v2 missing-field must return Configuration, never Backend; got {result:?}"
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // Tier 3: Property / parameterized
+    // -----------------------------------------------------------------------
+
+    // Any non-zero lease_duration_secs still produces expires_at == None
+    #[test]
+    fn hmac_any_nonzero_lease_duration_produces_none_expires_at() {
+        let data = serde_json::json!({"key": "mysecret"});
+        for &lease in &[1u64, 30, 300, 3600, 86400] {
+            let result = hmac_extractor("key")
+                .extract(&data, Some(lease))
+                .expect("Valid HMAC data must return Ok for any lease duration");
+            assert!(
+                result.expires_at().is_none(),
+                "KV v2 HmacSecret must have expires_at == None for lease={lease}"
+            );
+        }
+    }
+
+    // UTF-8 bytes of the field value must exactly match key bytes across diverse inputs
+    #[test]
+    fn hmac_various_string_values_produce_correct_utf8_bytes() {
+        let cases: &[(&str, &[u8])] = &[
+            ("simple", b"simple"),
+            ("unicode_тест", "unicode_тест".as_bytes()),
+            ("with spaces", b"with spaces"),
+            ("", b""),
+        ];
+        for (value, expected_bytes) in cases {
+            let data = serde_json::json!({"key": value});
+            let result = hmac_extractor("key")
+                .extract(&data, None)
+                .unwrap_or_else(|e| panic!("extract must succeed for value={value:?}: {e:?}"));
+            assert_eq!(
+                result.key.expose_secret(),
+                *expected_bytes,
+                "Key bytes must equal UTF-8 bytes of field value for input {value:?}"
+            );
+        }
+    }
+
+    // =======================================================================
+    // Kv2BearerTokenExtractor
+    // =======================================================================
+
+    // -----------------------------------------------------------------------
+    // Tier 1: Specification (A-VAULT-KV-1, A-VAULT-KV-3, E-VAULT-3, expires_at)
+    // -----------------------------------------------------------------------
+
+    // A-VAULT-KV-1: configured field present → Ok(BearerToken)
+    #[test]
+    fn bt_happy_path_returns_ok_bearer_token() {
+        let data = serde_json::json!({"token": "bearer-abc"});
+        let result = bt_extractor("token").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Valid data with token field must return Ok(BearerToken); got {result:?}"
+        );
+    }
+
+    // A-VAULT-KV-1: extracted token must match the field value
+    #[test]
+    fn bt_extracted_token_matches_field_value() {
+        let data = serde_json::json!({"token": "bearer-abc"});
+        let result = bt_extractor("token").extract(&data, None).unwrap();
+        assert_eq!(
+            result.token.expose_secret().as_str(),
+            "bearer-abc",
+            "Extracted token must equal data[field]"
+        );
+    }
+
+    // expires_at invariant: lease_duration_secs = None → expires_at == None
+    #[test]
+    fn bt_expires_at_is_none_when_lease_is_none() {
+        let data = serde_json::json!({"token": "bearer-abc"});
+        let result = bt_extractor("token").extract(&data, None).unwrap();
+        assert!(
+            result.expires_at.is_none(),
+            "KV v2 BearerToken must have expires_at == None when lease is None"
+        );
+    }
+
+    // expires_at invariant (critical): even a non-zero lease must NOT set expires_at
+    #[test]
+    fn bt_expires_at_is_none_even_with_nonzero_lease_duration() {
+        let data = serde_json::json!({"token": "bearer-abc"});
+        let result = bt_extractor("token").extract(&data, Some(3600)).unwrap();
+        assert!(
+            result.expires_at.is_none(),
+            "KV v2 BearerToken must have expires_at == None regardless of lease_duration_secs"
+        );
+    }
+
+    // A-VAULT-KV-3 / E-VAULT-3: field missing → CredentialError::Configuration
+    #[test]
+    fn bt_missing_field_returns_configuration_error() {
+        let data = serde_json::json!({"other_field": "value"}); // "token" field absent
+        let result = bt_extractor("token").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Missing bearer token field must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // E-VAULT-3: error message must contain "field not found"
+    #[test]
+    fn bt_missing_field_error_contains_field_not_found() {
+        let data = serde_json::json!({"other": "value"});
+        match bt_extractor("token").extract(&data, None) {
+            Err(CredentialError::Configuration(msg)) => {
+                assert!(
+                    msg.contains("field not found"),
+                    "Missing field error must contain 'field not found'; got: {msg}"
+                );
+            }
+            other => panic!("Expected Err(Configuration), got {other:?}"),
+        }
+    }
+
+    // E-VAULT-3: error message must contain the configured field name
+    #[test]
+    fn bt_missing_field_error_contains_the_field_name() {
+        let data = serde_json::json!({"other": "value"});
+        match bt_extractor("token").extract(&data, None) {
+            Err(CredentialError::Configuration(msg)) => {
+                assert!(
+                    msg.contains("token"),
+                    "Missing field error must name the missing field 'token'; got: {msg}"
+                );
+            }
+            other => panic!("Expected Err(Configuration), got {other:?}"),
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Tier 2: Adversarial / boundary
+    // -----------------------------------------------------------------------
+
+    // Type mismatch: field is a number → Configuration error
+    #[test]
+    fn bt_field_as_number_returns_configuration_error() {
+        let data = serde_json::json!({"token": 42});
+        let result = bt_extractor("token").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Non-string token field (number) must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // Type mismatch: field is null → Configuration error
+    #[test]
+    fn bt_field_as_null_returns_configuration_error() {
+        let data = serde_json::json!({"token": null});
+        let result = bt_extractor("token").extract(&data, None);
+        assert!(
+            matches!(result, Err(CredentialError::Configuration(_))),
+            "Null token field must return Err(Configuration), got {result:?}"
+        );
+    }
+
+    // E-VAULT-2 analogy: empty-string token is accepted — provider does not validate emptiness
+    #[test]
+    fn bt_empty_string_field_is_accepted() {
+        let data = serde_json::json!({"token": ""});
+        let result = bt_extractor("token").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Empty string token must be accepted (provider must not validate values); got {result:?}"
+        );
+    }
+
+    // Custom field name is used — extractor must not hardcode "token"
+    #[test]
+    fn bt_custom_field_name_is_used_not_hardcoded() {
+        // An extractor hardcoding "token" would fail to find "api_token".
+        let data = serde_json::json!({"api_token": "my-api-key"});
+        let result = bt_extractor("api_token").extract(&data, None);
+        assert!(
+            result.is_ok(),
+            "Extractor must use configured field name 'api_token'; got {result:?}"
+        );
+    }
+
+    // Stub-killer: different field values → different tokens
+    #[test]
+    fn bt_different_field_values_produce_different_tokens() {
+        let data_a = serde_json::json!({"token": "token-alpha"});
+        let data_b = serde_json::json!({"token": "token-beta"});
+        let tok_a = bt_extractor("token").extract(&data_a, None).unwrap();
+        let tok_b = bt_extractor("token").extract(&data_b, None).unwrap();
+        assert_ne!(
+            tok_a.token.expose_secret().as_str(),
+            tok_b.token.expose_secret().as_str(),
+            "Different field values must produce different BearerToken tokens"
+        );
+    }
+
+    // Variant discrimination: missing field must be Configuration, NEVER Backend
+    #[test]
+    fn bt_missing_field_error_is_configuration_not_backend() {
+        let data = serde_json::json!({"other": "value"});
+        let result = bt_extractor("token").extract(&data, None);
+        assert!(
+            !matches!(result, Err(CredentialError::Backend(_))),
+            "KV v2 missing-field must return Configuration, never Backend; got {result:?}"
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // Tier 3: Property / parameterized
+    // -----------------------------------------------------------------------
+
+    // Any non-zero lease_duration_secs still produces expires_at == None
+    #[test]
+    fn bt_any_nonzero_lease_duration_produces_none_expires_at() {
+        let data = serde_json::json!({"token": "bearer-abc"});
+        for &lease in &[1u64, 30, 300, 3600, 86400] {
+            let result = bt_extractor("token")
+                .extract(&data, Some(lease))
+                .expect("Valid BearerToken data must return Ok for any lease duration");
+            assert!(
+                result.expires_at.is_none(),
+                "KV v2 BearerToken must have expires_at == None for lease={lease}"
+            );
+        }
+    }
+
+    // =======================================================================
+    // Constructor smoke tests (no live Vault needed)
+    //
+    // These tests verify that the three kv2_* convenience constructors do not
+    // panic at the call site. They currently FAIL with unimplemented!() — they
+    // will PASS once the Coder implements the constructor bodies in vault.rs.
+    // =======================================================================
+
+    // VaultProvider::kv2_username_password() must not panic when called with valid args
+    #[test]
+    fn constructor_kv2_username_password_does_not_panic() {
+        let client = make_vault_client();
+        let _provider = VaultProvider::<UsernamePassword>::kv2_username_password(
+            client,
+            "secret",
+            "services/db",
+            "username",
+            "password",
+        );
+    }
+
+    // VaultProvider::kv2_secret() must not panic when called with valid args
+    #[test]
+    fn constructor_kv2_secret_does_not_panic() {
+        let client = make_vault_client();
+        let _provider = VaultProvider::<HmacSecret>::kv2_secret(
+            client,
+            "secret",
+            "github/webhook-secret",
+            "value",
+        );
+    }
+
+    // VaultProvider::kv2_bearer_token() must not panic when called with valid args
+    #[test]
+    fn constructor_kv2_bearer_token_does_not_panic() {
+        let client = make_vault_client();
+        let _provider = VaultProvider::<BearerToken>::kv2_bearer_token(
+            client,
+            "secret",
+            "services/api-token",
+            "token",
+        );
+    }
+
+    // VaultProvider::get() using FetchStrategy::Kv2 — requires a running Vault with KV v2.
+    // Verifies that get() dispatches to vaultrs::kv2::read() (not kv1::get_raw()).
+    #[test]
+    #[ignore = "requires a running Vault instance with KV v2 configured; \
+                tests the FetchStrategy::Kv2 dispatch path in VaultProvider::get()"]
+    fn get_with_kv2_strategy_dispatches_to_kv2_read_api() {
+        // Setup:  Build a VaultProvider via kv2_bearer_token() pointing at a real KV v2
+        //         mount/path that contains a field named "token".
+        // Assert: get() returns Ok(BearerToken) with the expected token value.
+        //         This also verifies that FetchStrategy::Kv2 was dispatched (not Kv1).
+        todo!("Implement with a real Vault instance: assert get() uses vaultrs::kv2::read()")
+    }
+}

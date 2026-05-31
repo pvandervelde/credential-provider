@@ -190,6 +190,82 @@ impl VaultExtractor<UsernamePassword> for DynamicCredentialsExtractor {
     }
 }
 
+// ---------------------------------------------------------------------------
+// KV v2 extractor stubs
+//
+// Struct definitions and trait impl scaffolding for the three KV v2 extractors.
+// The extract() bodies contain unimplemented!() — the Coder for Task 5.0 will
+// replace them with real logic. These stubs exist so that the test suite added
+// in this commit compiles and fails at runtime (rather than failing to build).
+//
+// Behavioural contract (from docs/spec/assertions.md A-VAULT-KV-3 and E-VAULT-3):
+//   - Missing or non-string field → CredentialError::Configuration("field not found: {field}")
+//   - expires_at on the returned credential is always None (KV v2 static secrets)
+// ---------------------------------------------------------------------------
+
+/// Extracts a `UsernamePassword` from a KV v2 secret using user-configured field names.
+///
+/// Both `username_field` and `password_field` must be present as string values in the
+/// secret's `data` map. If either is absent or has an unexpected type, returns
+/// `CredentialError::Configuration("field not found: {field}")`.
+///
+/// The returned credential always has `expires_at() == None`.
+struct Kv2UsernamePasswordExtractor {
+    username_field: String,
+    password_field: String,
+}
+
+impl VaultExtractor<UsernamePassword> for Kv2UsernamePasswordExtractor {
+    fn extract(
+        &self,
+        _data: &serde_json::Value,
+        _lease_duration_secs: Option<u64>,
+    ) -> Result<UsernamePassword, CredentialError> {
+        unimplemented!("Task 5.0: Kv2UsernamePasswordExtractor::extract() not yet implemented")
+    }
+}
+
+/// Extracts an `HmacSecret` from a KV v2 secret using a user-configured field name.
+///
+/// The field value is treated as a UTF-8 string and its bytes become the HMAC key.
+/// If the field is absent or not a string, returns
+/// `CredentialError::Configuration("field not found: {field}")`.
+///
+/// The returned credential always has `expires_at() == None`.
+struct Kv2HmacSecretExtractor {
+    field: String,
+}
+
+impl VaultExtractor<HmacSecret> for Kv2HmacSecretExtractor {
+    fn extract(
+        &self,
+        _data: &serde_json::Value,
+        _lease_duration_secs: Option<u64>,
+    ) -> Result<HmacSecret, CredentialError> {
+        unimplemented!("Task 5.0: Kv2HmacSecretExtractor::extract() not yet implemented")
+    }
+}
+
+/// Extracts a `BearerToken` from a KV v2 secret using a user-configured field name.
+///
+/// If the field is absent or not a string, returns
+/// `CredentialError::Configuration("field not found: {field}")`.
+///
+/// The returned credential always has `expires_at() == None`.
+struct Kv2BearerTokenExtractor {
+    field: String,
+}
+
+impl VaultExtractor<BearerToken> for Kv2BearerTokenExtractor {
+    fn extract(
+        &self,
+        _data: &serde_json::Value,
+        _lease_duration_secs: Option<u64>,
+    ) -> Result<BearerToken, CredentialError> {
+        unimplemented!("Task 5.0: Kv2BearerTokenExtractor::extract() not yet implemented")
+    }
+}
+
 impl VaultProvider<UsernamePassword> {
     /// Creates a provider for dynamic secrets engines (RabbitMQ, database, etc.)
     /// that issue `UsernamePassword` credentials with a lease duration.
