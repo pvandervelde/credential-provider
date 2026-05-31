@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use credential_provider_core::{
     BearerToken, BoxFuture, Credential, CredentialError, CredentialProvider, HmacSecret,
-    SecretString, TlsClientCertificate, UsernamePassword,
+    SecretString, SecretVec, TlsClientCertificate, UsernamePassword,
 };
 use vaultrs::client::VaultClient;
 
@@ -67,6 +67,23 @@ pub trait VaultExtractor<C: Credential>: Send + Sync + 'static {
         data: &serde_json::Value,
         lease_duration_secs: Option<u64>,
     ) -> Result<C, CredentialError>;
+}
+
+// ---------------------------------------------------------------------------
+// FetchStrategy — selects which vaultrs API is used in VaultProvider::get()
+// ---------------------------------------------------------------------------
+
+/// Determines which vaultrs API is used to fetch the secret.
+///
+/// `Raw` uses `vaultrs::kv1::get_raw()` — correct for dynamic secrets engines
+/// (RabbitMQ, database, SSH, Consul, AWS) and KV v1 mounts.
+///
+/// `Kv2` uses `vaultrs::kv2::read::<serde_json::Value>()` — correct for KV v2
+/// static secrets mounts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FetchStrategy {
+    Raw,
+    Kv2,
 }
 
 // ---------------------------------------------------------------------------
@@ -134,14 +151,7 @@ pub struct VaultProvider<C: Credential> {
     mount: String,
     path: String,
     extractor: Arc<dyn VaultExtractor<C>>,
-    // fetch_strategy is intentionally absent from this task-3.0 implementation.
-    // The current get() uses vaultrs::kv1::get_raw() which covers dynamic secrets
-    // engines (RabbitMQ, database, SSH, Consul, AWS). KV v2 and PKI require
-    // different vaultrs calls. Task 5.0 (KV v2) will extend VaultProvider<C> with a
-    //   fetch_strategy: FetchStrategy   (private enum: Kv1, Kv2, Pki)
-    // field and dispatch on it in get(). Adding the field now without implementing
-    // the branches would be dead code. See docs/spec/interfaces/vault-adapter.md
-    // for the complete constructor design.
+    fetch_strategy: FetchStrategy,
 }
 
 impl<C: Credential> VaultProvider<C> {
@@ -159,6 +169,7 @@ impl<C: Credential> VaultProvider<C> {
             mount: mount.into(),
             path: path.into(),
             extractor: Arc::new(extractor),
+            fetch_strategy: FetchStrategy::Raw,
         }
     }
 }
@@ -218,10 +229,16 @@ struct Kv2UsernamePasswordExtractor {
 impl VaultExtractor<UsernamePassword> for Kv2UsernamePasswordExtractor {
     fn extract(
         &self,
-        _data: &serde_json::Value,
+        data: &serde_json::Value,
         _lease_duration_secs: Option<u64>,
     ) -> Result<UsernamePassword, CredentialError> {
-        unimplemented!("Task 5.0: Kv2UsernamePasswordExtractor::extract() not yet implemented")
+        let username = extract_kv2_str_field(data, &self.username_field)?;
+        let password = extract_kv2_str_field(data, &self.password_field)?;
+        Ok(UsernamePassword::new(
+            username.to_string(),
+            SecretString::new(password.to_string()),
+            None,
+        ))
     }
 }
 
@@ -239,10 +256,11 @@ struct Kv2HmacSecretExtractor {
 impl VaultExtractor<HmacSecret> for Kv2HmacSecretExtractor {
     fn extract(
         &self,
-        _data: &serde_json::Value,
+        data: &serde_json::Value,
         _lease_duration_secs: Option<u64>,
     ) -> Result<HmacSecret, CredentialError> {
-        unimplemented!("Task 5.0: Kv2HmacSecretExtractor::extract() not yet implemented")
+        let value = extract_kv2_str_field(data, &self.field)?;
+        Ok(HmacSecret::new(SecretVec::new(value.as_bytes().to_vec())))
     }
 }
 
@@ -259,10 +277,11 @@ struct Kv2BearerTokenExtractor {
 impl VaultExtractor<BearerToken> for Kv2BearerTokenExtractor {
     fn extract(
         &self,
-        _data: &serde_json::Value,
+        data: &serde_json::Value,
         _lease_duration_secs: Option<u64>,
     ) -> Result<BearerToken, CredentialError> {
-        unimplemented!("Task 5.0: Kv2BearerTokenExtractor::extract() not yet implemented")
+        let token = extract_kv2_str_field(data, &self.field)?;
+        Ok(BearerToken::new(SecretString::new(token.to_string()), None))
     }
 }
 
@@ -298,15 +317,23 @@ impl VaultProvider<UsernamePassword> {
     ///
     /// The returned credential always has `expires_at() == None`.
     pub fn kv2_username_password(
-        _client: Arc<VaultClient>,
-        _mount: impl Into<String>,
-        _key_path: impl Into<String>,
-        _username_field: impl Into<String>,
-        _password_field: impl Into<String>,
+        client: Arc<VaultClient>,
+        mount: impl Into<String>,
+        key_path: impl Into<String>,
+        username_field: impl Into<String>,
+        password_field: impl Into<String>,
     ) -> Self {
-        unimplemented!(
-            "See docs/spec/interfaces/vault-adapter.md — kv2_username_password constructor"
-        )
+        let extractor = Kv2UsernamePasswordExtractor {
+            username_field: username_field.into(),
+            password_field: password_field.into(),
+        };
+        Self {
+            client,
+            mount: mount.into(),
+            path: key_path.into(),
+            extractor: Arc::new(extractor),
+            fetch_strategy: FetchStrategy::Kv2,
+        }
     }
 }
 
@@ -322,12 +349,21 @@ impl VaultProvider<HmacSecret> {
     ///
     /// The returned credential always has `expires_at() == None`.
     pub fn kv2_secret(
-        _client: Arc<VaultClient>,
-        _mount: impl Into<String>,
-        _key_path: impl Into<String>,
-        _field: impl Into<String>,
+        client: Arc<VaultClient>,
+        mount: impl Into<String>,
+        key_path: impl Into<String>,
+        field: impl Into<String>,
     ) -> Self {
-        unimplemented!("See docs/spec/interfaces/vault-adapter.md — kv2_secret constructor")
+        let extractor = Kv2HmacSecretExtractor {
+            field: field.into(),
+        };
+        Self {
+            client,
+            mount: mount.into(),
+            path: key_path.into(),
+            extractor: Arc::new(extractor),
+            fetch_strategy: FetchStrategy::Kv2,
+        }
     }
 }
 
@@ -343,12 +379,21 @@ impl VaultProvider<BearerToken> {
     ///
     /// The returned credential always has `expires_at() == None`.
     pub fn kv2_bearer_token(
-        _client: Arc<VaultClient>,
-        _mount: impl Into<String>,
-        _key_path: impl Into<String>,
-        _field: impl Into<String>,
+        client: Arc<VaultClient>,
+        mount: impl Into<String>,
+        key_path: impl Into<String>,
+        field: impl Into<String>,
     ) -> Self {
-        unimplemented!("See docs/spec/interfaces/vault-adapter.md — kv2_bearer_token constructor")
+        let extractor = Kv2BearerTokenExtractor {
+            field: field.into(),
+        };
+        Self {
+            client,
+            mount: mount.into(),
+            path: key_path.into(),
+            extractor: Arc::new(extractor),
+            fetch_strategy: FetchStrategy::Kv2,
+        }
     }
 }
 
@@ -376,18 +421,25 @@ impl VaultProvider<TlsClientCertificate> {
 impl<C: Credential> CredentialProvider<C> for VaultProvider<C> {
     fn get(&self) -> BoxFuture<'_, Result<C, CredentialError>> {
         Box::pin(async move {
-            // NOTE: This uses the KV v1 read API, which is correct for dynamic secrets
-            // engines (RabbitMQ, database, SSH, AWS, Consul) and for KV v1 mounts.
-            // KV v2 and PKI use different vaultrs APIs. Task 5.0 will add a
-            // `fetch_strategy: FetchStrategy` field to VaultProvider<C> and dispatch
-            // on it here, replacing this unconditional kv1 call.
-            let response = vaultrs::kv1::get_raw(&*self.client, &self.mount, &self.path)
-                .await
-                .map_err(|err| map_vaultrs_error(err, &self.mount, &self.path))?;
-
-            let lease_duration = lease_secs_from_raw(response.lease_duration);
-
-            self.extractor.extract(&response.data, lease_duration)
+            match self.fetch_strategy {
+                FetchStrategy::Raw => {
+                    let response = vaultrs::kv1::get_raw(&*self.client, &self.mount, &self.path)
+                        .await
+                        .map_err(|err| map_vaultrs_error(err, &self.mount, &self.path))?;
+                    let lease_duration = lease_secs_from_raw(response.lease_duration);
+                    self.extractor.extract(&response.data, lease_duration)
+                }
+                FetchStrategy::Kv2 => {
+                    let data = vaultrs::kv2::read::<serde_json::Value>(
+                        &*self.client,
+                        &self.mount,
+                        &self.path,
+                    )
+                    .await
+                    .map_err(|err| map_vaultrs_error(err, &self.mount, &self.path))?;
+                    self.extractor.extract(&data, None)
+                }
+            }
         })
     }
 }
@@ -420,6 +472,23 @@ fn extract_str_field<'a>(
     data[field]
         .as_str()
         .ok_or_else(|| CredentialError::Backend(format!("missing field: {field}")))
+}
+
+/// Reads a named string field from a KV v2 secret's data object.
+///
+/// Returns `CredentialError::Configuration("field not found: {field}")` when the
+/// field is absent or not a JSON string. This is a configuration error because the
+/// field name is supplied by the application operator — a missing field means the
+/// operator configured the wrong field name.
+///
+/// Compare with `extract_str_field` (for dynamic extractors) which returns `Backend`.
+fn extract_kv2_str_field<'a>(
+    data: &'a serde_json::Value,
+    field: &str,
+) -> Result<&'a str, CredentialError> {
+    data[field]
+        .as_str()
+        .ok_or_else(|| CredentialError::Configuration(format!("field not found: {field}")))
 }
 
 /// Returns `true` if any error in the `std::error::Error` source chain contains
