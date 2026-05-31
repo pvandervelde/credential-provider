@@ -2162,4 +2162,136 @@ mod kv2_extractors {
         //         This also verifies that FetchStrategy::Kv2 was dispatched (not Kv1).
         todo!("Implement with a real Vault instance: assert get() uses vaultrs::kv2::read()")
     }
+
+    // =======================================================================
+    // Security invariant S-2: CredentialError messages must never contain
+    // credential values — only field names, paths, and status codes.
+    // See docs/spec/security.md §S-2 and docs/spec/constraints.md §"Errors are safe".
+    //
+    // The implementation is correct today. These tests act as regression guards
+    // (FINDING-001 from the Task 5.0 security review): a refactor that naively
+    // includes a field value in the error message for debugging would silently
+    // pass all other tests but fail here.
+    // =======================================================================
+
+    mod security {
+        use super::*;
+
+        // S-2 guard: Kv2UsernamePasswordExtractor — missing username field.
+        //
+        // The data contains other fields with distinct sentinel values. When the
+        // configured username_field ("username") is absent, the Configuration error
+        // must contain the missing field name but NOT any value present in the data.
+        #[test]
+        fn up_missing_username_error_does_not_contain_field_values() {
+            // Deliberately use keys that differ from the configured username_field so
+            // that lookup fails; the values are sentinels we must never see in the error.
+            let username_sentinel = "secret-username-value";
+            let password_sentinel = "secret-password-value";
+            let data = serde_json::json!({
+                "user":  username_sentinel,
+                "pass":  password_sentinel
+            });
+            // Configured field "username" is absent from data above.
+            match up_extractor("username", "password").extract(&data, None) {
+                Err(CredentialError::Configuration(msg)) => {
+                    assert!(
+                        msg.contains("username"),
+                        "S-2: error must contain the missing field name 'username'; got: {msg}"
+                    );
+                    assert!(
+                        !msg.contains(username_sentinel),
+                        "S-2 violation: username sentinel value must not appear in error; got: {msg}"
+                    );
+                    assert!(
+                        !msg.contains(password_sentinel),
+                        "S-2 violation: password sentinel value must not appear in error; got: {msg}"
+                    );
+                }
+                other => panic!("Expected Err(Configuration) for missing username field, got {other:?}"),
+            }
+        }
+
+        // S-2 guard: Kv2UsernamePasswordExtractor — missing password field.
+        //
+        // The username field is present with value "alice". The configured
+        // password_field ("password") is absent. The error must name the missing
+        // field but must not contain "alice" or the sentinel password value.
+        #[test]
+        fn up_missing_password_error_does_not_contain_field_values() {
+            let password_sentinel = "secret-password-value";
+            let data = serde_json::json!({
+                "username": "alice",
+                "pass":     password_sentinel
+            });
+            // Configured field "password" is absent from data above.
+            match up_extractor("username", "password").extract(&data, None) {
+                Err(CredentialError::Configuration(msg)) => {
+                    assert!(
+                        msg.contains("password"),
+                        "S-2: error must contain the missing field name 'password'; got: {msg}"
+                    );
+                    assert!(
+                        !msg.contains(password_sentinel),
+                        "S-2 violation: password sentinel value must not appear in error; got: {msg}"
+                    );
+                    assert!(
+                        !msg.contains("alice"),
+                        "S-2 violation: username value 'alice' must not appear in error; got: {msg}"
+                    );
+                }
+                other => panic!("Expected Err(Configuration) for missing password field, got {other:?}"),
+            }
+        }
+
+        // S-2 guard: Kv2HmacSecretExtractor — missing configured field.
+        //
+        // The data contains a different key with a sentinel value. When the
+        // configured field ("key") is absent, the error must name "key" but
+        // must not contain the sentinel value stored under "other_key".
+        #[test]
+        fn hmac_missing_field_error_does_not_contain_field_value() {
+            let hmac_sentinel = "secret-hmac-bytes";
+            let data = serde_json::json!({"other_key": hmac_sentinel});
+            // Configured field "key" is absent from data above.
+            match hmac_extractor("key").extract(&data, None) {
+                Err(CredentialError::Configuration(msg)) => {
+                    assert!(
+                        msg.contains("key"),
+                        "S-2: error must contain the missing field name 'key'; got: {msg}"
+                    );
+                    assert!(
+                        !msg.contains(hmac_sentinel),
+                        "S-2 violation: HMAC sentinel value must not appear in error; got: {msg}"
+                    );
+                }
+                other => panic!("Expected Err(Configuration) for missing HMAC field, got {other:?}"),
+            }
+        }
+
+        // S-2 guard: Kv2BearerTokenExtractor — missing configured field.
+        //
+        // The data contains a different key with a sentinel value. When the
+        // configured field ("token") is absent, the error must name "token" but
+        // must not contain the sentinel value stored under "other_key".
+        #[test]
+        fn bt_missing_field_error_does_not_contain_field_value() {
+            let token_sentinel = "secret-token-value";
+            let data = serde_json::json!({"other_key": token_sentinel});
+            // Configured field "token" is absent from data above.
+            match bt_extractor("token").extract(&data, None) {
+                Err(CredentialError::Configuration(msg)) => {
+                    assert!(
+                        msg.contains("token"),
+                        "S-2: error must contain the missing field name 'token'; got: {msg}"
+                    );
+                    assert!(
+                        !msg.contains(token_sentinel),
+                        "S-2 violation: token sentinel value must not appear in error; got: {msg}"
+                    );
+                }
+                other => panic!("Expected Err(Configuration) for missing bearer token field, got {other:?}"),
+            }
+        }
+    }
 }
