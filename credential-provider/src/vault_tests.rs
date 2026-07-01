@@ -2208,7 +2208,9 @@ mod kv2_extractors {
                         "S-2 violation: password sentinel value must not appear in error; got: {msg}"
                     );
                 }
-                other => panic!("Expected Err(Configuration) for missing username field, got {other:?}"),
+                other => {
+                    panic!("Expected Err(Configuration) for missing username field, got {other:?}")
+                }
             }
         }
 
@@ -2240,7 +2242,9 @@ mod kv2_extractors {
                         "S-2 violation: username value 'alice' must not appear in error; got: {msg}"
                     );
                 }
-                other => panic!("Expected Err(Configuration) for missing password field, got {other:?}"),
+                other => {
+                    panic!("Expected Err(Configuration) for missing password field, got {other:?}")
+                }
             }
         }
 
@@ -2265,7 +2269,9 @@ mod kv2_extractors {
                         "S-2 violation: HMAC sentinel value must not appear in error; got: {msg}"
                     );
                 }
-                other => panic!("Expected Err(Configuration) for missing HMAC field, got {other:?}"),
+                other => {
+                    panic!("Expected Err(Configuration) for missing HMAC field, got {other:?}")
+                }
             }
         }
 
@@ -2290,7 +2296,9 @@ mod kv2_extractors {
                         "S-2 violation: token sentinel value must not appear in error; got: {msg}"
                     );
                 }
-                other => panic!("Expected Err(Configuration) for missing bearer token field, got {other:?}"),
+                other => panic!(
+                    "Expected Err(Configuration) for missing bearer token field, got {other:?}"
+                ),
             }
         }
     }

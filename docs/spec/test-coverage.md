@@ -432,9 +432,9 @@ None.
 |--------|-------|--------|--------|
 | `credential-provider/src/vault.rs` | 100% (28/28) | 85% | ✅ |
 
-**Survivors found:** 0  
-**Survivors killed:** 0 (none required)  
-**New kill tests added:** 0  
+**Survivors found:** 0
+**Survivors killed:** 0 (none required)
+**New kill tests added:** 0
 **Report:** `docs/spec/mutation-report-task4.0-vault.json`
 
 All 28 viable mutants were caught by the existing test suite. No new kill tests were required.
